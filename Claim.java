@@ -44,37 +44,58 @@ public class Claim {
     }
 
     /**
-     * Prüft, ob der Claim stabil ist. Zwei benachbarte Parzellen gelten als
-     * instabil, falls die Differenz ihrer aktuellen Abbautiefen größer als
-     * `pMax` ist. Es wird nur in Rechts- und Unterrichtung verglichen, um
-     * alle benachbarten Paare einmal zu prüfen.
+     * Liefert die Anzahl der Zeilen im Claim.
      *
-     * @param pMax maximale erlaubte Tiefendifferenz
-     * @return true, falls alle benachbarten Differenzen ≤ pMax sind
+     * @return Zeilenzahl
+     */
+    public int gibZeilen() {
+        return rows;
+    }
+
+    /**
+     * Liefert die Anzahl der Spalten im Claim.
+     *
+     * @return Spaltenzahl
+     */
+    public int gibSpalten() {
+        return cols;
+    }
+
+    /**
+     * Die Methode prüft für alle Parzellen, ob es zwei benachbarte Parzellen gibt,
+     * bei denen der Unterschied
+     * der aktuellen Abbautiefen größer ist als `pMax`. In diesem Fall ist der Claim
+     * instabil und die Methode
+     * liefert false. Andernfalls wird true zurückgegeben. Ist pMax negativ, wird
+     * false geliefert.
+     *
+     * @param pMax maximal erlaubte Tiefendifferenz
+     * @return true, falls stabil; false sonst
      */
     public boolean istStabil(double pMax) {
-        if (pMax < 0) {
-            return false;
-        }
+        boolean ergebnis = true;
 
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
-                Parzelle current = grid[i][j];
-                // rechts vergleichen
-                if (j + 1 < cols) {
-                    if (berechneTiefendifferenz(current, grid[i][j + 1]) > pMax) {
-                        return false;
-                    }
-                }
-                // unten vergleichen
-                if (i + 1 < rows) {
-                    if (berechneTiefendifferenz(current, grid[i + 1][j]) > pMax) {
-                        return false;
-                    }
+        // Horizontale Nachbarn prüfen
+        for (int i = 0; i < parzellen.length; i++) {
+            for (int j = 0; j < parzellen[i].length - 1; j++) {
+                if (berechneTiefendifferenz(parzellen[i][j],
+                        parzellen[i][j + 1]) > pMax) {
+                    ergebnis = false;
                 }
             }
         }
-        return true;
+
+        // Vertikale Nachbarn prüfen
+        for (int i = 0; i < parzellen.length - 1; i++) {
+            for (int j = 0; j < parzellen[i].length; j++) {
+                if (berechneTiefendifferenz(parzellen[i][j],
+                        parzellen[i + 1][j]) > pMax) {
+                    ergebnis = false;
+                }
+            }
+        }
+
+        return ergebnis;
     }
 
     /**

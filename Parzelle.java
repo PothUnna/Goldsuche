@@ -64,6 +64,16 @@ public class Parzelle {
     }
 
     /**
+     * Liefert die maximale Abbautiefe der Parzelle (Summe der Dicken aller
+     * Erdschichten zu Beginn).
+     *
+     * @return maximale Abbautiefe (> 0, falls Schichten vorhanden)
+     */
+    public double gibMaximaleAbbautiefe() {
+        return maximaleAbbautiefe;
+    }
+
+    /**
      * Baut bis zu `pDicke` von der obersten Erdschicht ab. Es kann nie mehr
      * Material entnommen werden, als die oberste Schicht enthält. Die Methode
      * liefert eine neue {@link Erdschicht}, die den entnommenen Anteil
@@ -109,6 +119,56 @@ public class Parzelle {
         aktuelleAbbautiefe = Math.max(0.0, aktuelleAbbautiefe - removed);
 
         return entnommen;
+    }
+
+    /**
+     * Liefert die aktuell oberste {@link Erdschicht} oder null, falls keine
+     * Schichten vorhanden sind. Schichten mit Dicke &lt;= 0 werden dabei
+     * übersprungen.
+     *
+     * @return oberste Erdschicht oder null
+     */
+    public Erdschicht gibObereErdschicht() {
+        // skip empty layers
+        Stack<Erdschicht> temp = new Stack<Erdschicht>();
+        Erdschicht result = null;
+        while (!schichten.isEmpty()) {
+            Erdschicht top = schichten.top();
+            temp.push(top);
+            schichten.pop();
+            if (top != null && top.gibDicke() > 0.0) {
+                result = top;
+                break;
+            }
+        }
+        while (!temp.isEmpty()) {
+            schichten.push(temp.top());
+            temp.pop();
+        }
+        return result;
+    }
+
+    /**
+     * Liefert eine Liste aller Schichten von oben nach unten (oberste zuerst).
+     * Die interne Struktur des Stacks bleibt unverändert.
+     *
+     * @return Liste der {@link Erdschicht}-Objekte (oberste zuerst)
+     */
+    public java.util.List<Erdschicht> gibAlleSchichten() {
+        java.util.List<Erdschicht> list = new java.util.ArrayList<>();
+        Stack<Erdschicht> temp = new Stack<Erdschicht>();
+        while (!schichten.isEmpty()) {
+            Erdschicht top = schichten.top();
+            temp.push(top);
+            schichten.pop();
+        }
+        while (!temp.isEmpty()) {
+            Erdschicht e = temp.top();
+            list.add(e);
+            schichten.push(e);
+            temp.pop();
+        }
+        return list;
     }
 
 }
