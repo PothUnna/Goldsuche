@@ -227,14 +227,16 @@ public class ClaimView extends JFrame {
                 if (pz != null) {
                     double d = 0.0;
                     for (Erdschicht e : pz.gibAlleSchichten()) {
-                        if (e != null) d += e.gibDicke();
+                        if (e != null)
+                            d += e.gibDicke();
                     }
-                    if (d > maxDicke) maxDicke = d;
+                    if (d > maxDicke)
+                        maxDicke = d;
                 }
             }
         }
         // Die aktuelle Parzelle bekommt eine Höhe proportional zu ihrer Gesamtdicke
-        int parzellenH = (maxDicke > 0.0) ? (int)Math.round((totalDicke / maxDicke) * maxH) : 1;
+        int parzellenH = (maxDicke > 0.0) ? (int) Math.round((totalDicke / maxDicke) * maxH) : 1;
         int yBottom = h - 10; // Boden bleibt fest
         double pixelPerDicke = (totalDicke > 0.0) ? (parzellenH / totalDicke) : 1.0;
         int yPos = yBottom;
