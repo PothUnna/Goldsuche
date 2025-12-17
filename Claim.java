@@ -6,7 +6,7 @@
  */
 public class Claim {
 
-    private Parzelle[][] grid;
+    private Parzelle[][] parzellen;
     private int rows;
     private int cols;
 
@@ -18,13 +18,18 @@ public class Claim {
      */
     public Claim(Parzelle[][] pGrid) {
         if (pGrid == null) {
-            this.grid = new Parzelle[0][0];
+            this.parzellen = new Parzelle[0][0];
             this.rows = 0;
             this.cols = 0;
         } else {
-            this.grid = pGrid;
-            this.rows = pGrid.length;
-            this.cols = (this.rows > 0 && pGrid[0] != null) ? pGrid[0].length : 0;
+            this.parzellen = pGrid;
+            this.rows = parzellen.length;
+            if (parzellen.length > 0 && parzellen[0] != null) {
+                this.cols = parzellen[0].length;
+            } else {
+                this.cols = 0;
+            }
+
         }
     }
 
@@ -40,7 +45,7 @@ public class Claim {
         if (pZeile < 0 || pZeile >= rows || pSpalte < 0 || pSpalte >= cols) {
             return null;
         }
-        return grid[pZeile][pSpalte];
+        return parzellen[pZeile][pSpalte];
     }
 
     /**
@@ -110,6 +115,28 @@ public class Claim {
         double d1 = (pParzelle1 == null) ? 0.0 : pParzelle1.gibtAktuelleAbbautiefe();
         double d2 = (pParzelle2 == null) ? 0.0 : pParzelle2.gibtAktuelleAbbautiefe();
         return Math.abs(d1 - d2);
+    }
+
+    /**
+     * Baut von der Parzelle an der angegebenen Position bis zu
+     * `pTiefe` ab. Liefert die entnommene {@link Erdschicht} oder `null`,
+     * falls die Koordinaten ungültig sind, `pTiefe` &lt;= 0 oder keine
+     * Schichten mehr vorhanden sind.
+     *
+     * @param pZeile  Zeilenindex der Parzelle (0-basiert)
+     * @param pSpalte Spaltenindex der Parzelle (0-basiert)
+     * @param pTiefe  gewünschte Abbautiefe (positiv)
+     * @return entnommene {@link Erdschicht} oder null
+     */
+    public Erdschicht baueParzelleAb(int pZeile, int pSpalte, double pTiefe) {
+        if (pZeile < 0 || pZeile >= rows || pSpalte < 0 || pSpalte >= cols) {
+            return null;
+        }
+        Parzelle target = parzellen[pZeile][pSpalte];
+        if (target == null) {
+            return null;
+        }
+        return target.baueAb(pTiefe);
     }
 
 }

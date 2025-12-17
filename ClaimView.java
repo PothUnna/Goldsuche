@@ -16,6 +16,8 @@ public class ClaimView extends JFrame {
     private JPanel sidePanel;
     private int selectedRow = -1;
     private int selectedCol = -1;
+    private JTextArea outputArea;
+    private JPanel legendPanel;
 
     public ClaimView(Claim pClaim, int pCellSize) {
         super("Claim Viewer");
@@ -42,8 +44,6 @@ public class ClaimView extends JFrame {
         gridPanel.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                // Use actual panel size to compute cell coordinates so clicks
-                // remain correct when the window is resized or layout changes.
                 int cols = claim.gibSpalten();
                 int rows = claim.gibZeilen();
                 int w = gridPanel.getWidth();
@@ -53,7 +53,6 @@ public class ClaimView extends JFrame {
                 int col = Math.min(cols - 1, Math.max(0, e.getX() * cols / w));
                 int row = Math.min(rows - 1, Math.max(0, e.getY() * rows / h));
                 if (row >= 0 && row < rows && col >= 0 && col < cols) {
-                    // ensure keyboard focus follows mouse so arrow keys work
                     gridPanel.requestFocusInWindow();
                     selectedRow = row;
                     selectedCol = col;
@@ -110,9 +109,59 @@ public class ClaimView extends JFrame {
         getContentPane().add(left, BorderLayout.CENTER);
         getContentPane().add(sidePanel, BorderLayout.EAST);
 
+        // Bottom area: legend + output
+        JPanel bottom = new JPanel(new BorderLayout());
+        legendPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        legendPanel.add(new JLabel("Legende: a = Abbauen, s = Stabilitätsprüfung, Pfeiltasten = Selektion"));
+        bottom.add(legendPanel, BorderLayout.NORTH);
+        outputArea = new JTextArea(4, 60);
+        outputArea.setEditable(false);
+        outputArea.setLineWrap(true);
+        outputArea.setWrapStyleWord(true);
+        JScrollPane sp = new JScrollPane(outputArea);
+        bottom.add(sp, BorderLayout.CENTER);
+        getContentPane().add(bottom, BorderLayout.SOUTH);
+
         pack();
         setLocationRelativeTo(null);
         setVisible(true);
+    }
+
+    /**
+     * Fügt eine Key-Bindung zum internen Grid-Panel hinzu. `keySpec` ist ein
+     * KeyStroke-String wie "typed a" oder "pressed A".
+     */
+    public void addKeyAction(String keySpec, String actionName, Action action) {
+        InputMap im = gridPanel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = gridPanel.getActionMap();
+        im.put(KeyStroke.getKeyStroke(keySpec), actionName);
+        am.put(actionName, action);
+    }
+
+    /** Hängt eine Zeile an den Ausgabebereich an. */
+    public void appendOutput(String msg) {
+        if (outputArea != null) {
+            outputArea.append(msg + "\n");
+            outputArea.setCaretPosition(outputArea.getDocument().getLength());
+        }
+    }
+
+    /** Liefert aktuell selektierte Zeile oder -1. */
+    public int gibSelectedZeile() {
+        return selectedRow;
+    }
+
+    /** Liefert aktuell selektierte Spalte oder -1. */
+    public int gibSelectedSpalte() {
+        return selectedCol;
+    }
+
+    /** Erzwingt ein Neuzeichnen der View-Teile. */
+    public void repaintView() {
+        if (sidePanel != null)
+            sidePanel.repaint();
+        if (gridPanel != null)
+            gridPanel.repaint();
     }
 
     private void drawGrid(Graphics2D g2d) {
@@ -155,11 +204,12 @@ public class ClaimView extends JFrame {
         if (p == null)
             return;
         List<Erdschicht> layers = p.gibAlleSchichten();
-        double total = 0.0;
-        for (Erdschicht e : layers)
+        double totalDicke = 0.0;
+        for (Erdschicht e : layers) {
             if (e != null)
-                total += e.gibDicke();
-        if (total <= 0.0) {
+                totalDicke += e.gibDicke();
+        }
+        if (totalDicke <= 0.0) {
             g2d.setColor(Color.BLACK);
             g2d.drawString("Keine Schichten", 10, 20);
             return;
@@ -167,23 +217,41 @@ public class ClaimView extends JFrame {
         int x = 20;
         int layerX = x;
         int layerWidth = w - 40;
-        int y = 10;
-        int availableH = h - 20;
-        // draw from top to bottom (top at top)
-        double yPos = y;
-        for (Erdschicht e : layers) {
-            if (e == null)
+        int maxH = h - 20; // maximal mögliche Höhe für Parzelle
+        // Die Parzellenhöhe ist proportional zur aktuellen Gesamtdicke (maximal maxH)
+        double maxDicke = 0.0;
+        // Ermittle maximale Dicke aller Parzellen im Claim (für Vergleich)
+        for (int r = 0; r < claim.gibZeilen(); r++) {
+            for (int c = 0; c < claim.gibSpalten(); c++) {
+                Parzelle pz = claim.gibParzelle(r, c);
+                if (pz != null) {
+                    double d = 0.0;
+                    for (Erdschicht e : pz.gibAlleSchichten()) {
+                        if (e != null) d += e.gibDicke();
+                    }
+                    if (d > maxDicke) maxDicke = d;
+                }
+            }
+        }
+        // Die aktuelle Parzelle bekommt eine Höhe proportional zu ihrer Gesamtdicke
+        int parzellenH = (maxDicke > 0.0) ? (int)Math.round((totalDicke / maxDicke) * maxH) : 1;
+        int yBottom = h - 10; // Boden bleibt fest
+        double pixelPerDicke = (totalDicke > 0.0) ? (parzellenH / totalDicke) : 1.0;
+        int yPos = yBottom;
+        // Von unten nach oben: unterste Schicht zuerst
+        for (int idx = 0; idx < layers.size(); idx++) {
+            Erdschicht e = layers.get(idx);
+            if (e == null || e.gibDicke() <= 0.0)
                 continue;
-            double frac = e.gibDicke() / total;
-            int lh = Math.max(1, (int) Math.round(frac * availableH));
+            int lh = Math.max(1, (int) Math.round(e.gibDicke() * pixelPerDicke));
+            yPos -= lh;
             Color c = colorForSorte(e.gibSorte());
             g2d.setColor(c);
-            g2d.fillRect(layerX, (int) yPos, layerWidth, lh);
+            g2d.fillRect(layerX, yPos, layerWidth, lh);
             g2d.setColor(Color.DARK_GRAY);
-            g2d.drawRect(layerX, (int) yPos, layerWidth, lh);
+            g2d.drawRect(layerX, yPos, layerWidth, lh);
             g2d.setColor(Color.BLACK);
-            g2d.drawString(String.format("%s (%.2f)", e.gibSorte(), e.gibDicke()), layerX + 5, (int) (yPos + lh / 2.0));
-            yPos += lh;
+            g2d.drawString(String.format("%s (%.2f)", e.gibSorte(), e.gibDicke()), layerX + 5, yPos + lh / 2);
         }
     }
 

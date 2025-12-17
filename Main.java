@@ -10,10 +10,13 @@ public class Main {
         for (int r = 0; r < 4; r++) {
             for (int c = 0; c < 4; c++) {
                 Stack<Erdschicht> st = new Stack<>();
-                // oberste Schicht variiert
-                st.push(new Erdschicht((c % 2 == 0) ? "Sand" : "Humus", 0.5 + r * 0.2, 0.01));
-                st.push(new Erdschicht("Lehm", 1.0 + c * 0.3, 0.005));
-                st.push(new Erdschicht("Ton", 0.8, 0.002));
+                // oberste Schicht variiert: Werte zwischen 5 und 30
+                double top = 5.0 + r * 4.0; // 5,9,13,17
+                double mid = 10.0 + c * 5.0; // 10,15,20,25
+                double bottom = 20.0; // constant
+                st.push(new Erdschicht((c % 2 == 0) ? "Sand" : "Humus", top, 0.01));
+                st.push(new Erdschicht("Lehm", mid, 0.005));
+                st.push(new Erdschicht("Ton", bottom, 0.002));
                 grid[r][c] = new Parzelle(st);
             }
         }

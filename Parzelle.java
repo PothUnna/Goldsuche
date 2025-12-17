@@ -32,7 +32,6 @@ public class Parzelle {
         } else {
             source = pSchichten;
         }
-
         // Berechne maximale Abbautiefe ohne den Stack dauerhaft zu verändern
         double sum = 0.0;
         Stack<Erdschicht> temp = new Stack<Erdschicht>();
