@@ -86,38 +86,8 @@ public class Parzelle {
      * @return entnommene {@link Erdschicht} oder `null`
      */
     public Erdschicht baueAb(double pDicke) {
-        if (pDicke <= 0) {
-            return null;
-        }
-
-        // skip empty (zero-thickness) layers
-        while (!schichten.isEmpty() && schichten.top() != null && schichten.top().gibDicke() <= 0.0) {
-            schichten.pop();
-        }
-
-        if (schichten.isEmpty()) {
-            return null;
-        }
-
-        Erdschicht oben = schichten.top();
-        double available = oben.gibDicke();
-        double removed = Math.min(pDicke, available);
-
-        // create the removed portion
-        Erdschicht entnommen = new Erdschicht(oben.gibSorte(), removed, oben.gibGoldanteil());
-
-        // update the top layer to remaining thickness
-        schichten.pop();
-        double remaining = available - removed;
-        if (remaining > 0.0) {
-            Erdschicht rest = new Erdschicht(oben.gibSorte(), remaining, oben.gibGoldanteil());
-            schichten.push(rest);
-        }
-
-        // aktualisiere aktuelle Abbautiefe
-        aktuelleAbbautiefe = Math.max(0.0, aktuelleAbbautiefe - removed);
-
-        return entnommen;
+        // Füge hier deinen Code ein.
+        reutrn null; //Dummy Return.
     }
 
     /**
